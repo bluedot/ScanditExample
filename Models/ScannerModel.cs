@@ -14,6 +14,7 @@
 
 using Scandit.DataCapture.Barcode.Data;
 using Scandit.DataCapture.Barcode.Spark.Capture;
+using Scandit.DataCapture.Barcode.Spark.UI;
 using Scandit.DataCapture.Core.Capture;
 
 namespace ListBuildingSample.Models
@@ -53,6 +54,10 @@ namespace ListBuildingSample.Models
 
             settings.EnableSymbologies(symbologies);
 
+            SparkScanViewSettings viewSettings = new();
+            viewSettings.DefaultMiniPreviewSize = SparkScanMiniPreviewSize.Expanded;
+            ViewSettings = viewSettings;
+
             // Some linear/1d barcode symbologies allow you to encode variable-length data.
             // By default, the Scandit Data Capture SDK only scans barcodes in a certain length range.
             // If your application requires scanning of one of these symbologies, and the length is
@@ -73,5 +78,66 @@ namespace ListBuildingSample.Models
         #region SparkScan
         public SparkScan SparkScan { get; private set; }
         #endregion
+
+        public SparkScanViewSettings ViewSettings { get; private set; }
+    }
+}
+
+public static class SparkScanDiagnostics
+{
+    public static void LogObjectProperties(object obj, string prefix = "")
+    {
+        if (obj == null) return;
+
+        var type = obj.GetType();
+        var props = type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+
+        foreach (var prop in props)
+        {
+            try
+            {
+                var value = prop.GetValue(obj);
+
+                if (value == null)
+                {
+                    Console.WriteLine($"{prefix}{prop.Name}: null");
+                    continue;
+                }
+
+                // Numeric values
+                if (value is float || value is int || value is double)
+                {
+                    Console.WriteLine($"{prefix}{prop.Name}: {value}");
+                }
+                // Range-like objects
+                else if (value.GetType().Name.Contains("Range"))
+                {
+                    var minProp = value.GetType().GetProperty("Minimum");
+                    var maxProp = value.GetType().GetProperty("Maximum");
+                    var min = minProp?.GetValue(value);
+                    var max = maxProp?.GetValue(value);
+                    Console.WriteLine($"{prefix}{prop.Name}: Min={min}, Max={max}");
+
+                    if (min != null && max != null && (float)max < (float)min)
+                    {
+                        Console.WriteLine($"⚠️ INVALID RANGE DETECTED in {prefix}{prop.Name}: Min={min}, Max={max}");
+                    }
+                }
+                // Complex object → recurse
+                else if (!value.GetType().IsPrimitive && !(value is string) && !(value is TimeSpan))
+                {
+                    Console.WriteLine($"{prefix}{prop.Name}: {value.GetType().Name}");
+                    LogObjectProperties(value, prefix + prop.Name + ".");
+                }
+                else
+                {
+                    Console.WriteLine($"{prefix}{prop.Name}: {value}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"{prefix}{prop.Name}: Error reading property - {ex.Message}");
+            }
+        }
     }
 }

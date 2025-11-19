@@ -25,7 +25,7 @@ public class MainPageViewModel : BaseViewModel
 {
     public DataCaptureContext DataCaptureContext { get; } = ScannerModel.Instance.DataCaptureContext;
     public SparkScan SparkScan { get; } = ScannerModel.Instance.SparkScan;
-    public SparkScanViewSettings ViewSettings { get; } = new();
+    public SparkScanViewSettings ViewSettings { get; } = ScannerModel.Instance.ViewSettings;
 
     public event EventHandler? PauseScanning;
 
@@ -34,6 +34,8 @@ public class MainPageViewModel : BaseViewModel
     public MainPageViewModel()
     {
         this.SparkScan.BarcodeScanned += BarcodeScanned;
+
+        SparkScanDiagnostics.LogObjectProperties(ViewSettings);
     }
 
     public string ItemCount
